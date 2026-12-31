@@ -7,6 +7,8 @@
 
 LOCAL_PATH := device/xiaomi/emerald
 
+PRODUCT_BUILD_VENDOR_BOOT_IMAGE := true
+
 # A/B
 AB_OTA_POSTINSTALL_CONFIG += \
     RUN_POSTINSTALL_system=true \
