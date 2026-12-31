@@ -42,12 +42,11 @@ jobs:
       - name: Compile vendor_boot.img
         run: |
           cd ~/twrp
-          mkdir -p build/release/build_config
-          touch build/release/build_config/trunk_staging.scl
+          rm -rf build/release
+          git clone --depth=1 https://github.com/LineageOS/android_build_release.git -b lineage-21.0 build/release
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
-          export TARGET_RELEASE=trunk_staging
-          lunch twrp_emerald-trunk_staging-eng || lunch twrp_emerald-eng
+          lunch twrp_emerald-ap2a-eng
           mka vendorbootimage -j$(nproc --all)
 
       - name: Upload Built TWRP Image
