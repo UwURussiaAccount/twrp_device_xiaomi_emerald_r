@@ -42,11 +42,13 @@ jobs:
       - name: Compile vendor_boot.img
         run: |
           cd ~/twrp
+          mkdir -p build/release/build_config
+          touch build/release/build_config/trunk_staging.scl
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
-          lunch twrp_emerald-ap2a-eng || lunch twrp_emerald-next-eng || lunch twrp_emerald-eng
+          export TARGET_RELEASE=trunk_staging
+          lunch twrp_emerald-trunk_staging-eng || lunch twrp_emerald-eng
           mka vendorbootimage -j$(nproc --all)
-
 
       - name: Upload Built TWRP Image
         uses: actions/upload-artifact@v4
