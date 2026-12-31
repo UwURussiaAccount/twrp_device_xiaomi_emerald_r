@@ -31,7 +31,7 @@ jobs:
           git config --global user.email "maintainer@gmail.com"
           git config --global color.ui false
           REPO_URL="https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git"
-          repo init --depth=1 -u "$REPO_URL" -b twrp-14
+          repo init --depth=1 -u "$REPO_URL" -b twrp-12.1
           repo sync -c --no-clone-bundle --no-tags --optimized-fetch --prune --force-sync -j$(nproc --all)
 
       - name: Clone Device Tree
@@ -42,11 +42,9 @@ jobs:
       - name: Compile vendor_boot.img
         run: |
           cd ~/twrp
-          rm -rf build/release
-          git clone --depth=1 https://github.com/LineageOS/android_build_release.git -b lineage-21.0 build/release
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
-          lunch twrp_emerald-ap2a-eng
+          lunch twrp_emerald-eng
           mka vendorbootimage -j$(nproc --all)
 
       - name: Upload Built TWRP Image
