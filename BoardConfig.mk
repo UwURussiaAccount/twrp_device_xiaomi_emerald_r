@@ -25,7 +25,6 @@ AB_OTA_PARTITIONS += \
     vbmeta_vendor
 
 BOARD_USES_RECOVERY_AS_BOOT := true
-BOARD_INCLUDE_RECOVERY_DTBO := true
 
 # Architecture
 TARGET_ARCH := arm64
