@@ -1,14 +1,8 @@
-#
-# Copyright (C) 2026 The Android Open Source Project
-# Copyright (C) 2026 SebaUbuntu's TWRP device tree generator
-#
-# SPDX-License-Identifier: Apache-2.0
-#
-
 PRODUCT_MAKEFILES := \
     $(LOCAL_DIR)/twrp_emerald.mk
 
 COMMON_LUNCH_CHOICES := \
-    twrp_emerald-user \
+    twrp_emerald-ap2a-userdebug \
+    twrp_emerald-ap2a-eng \
     twrp_emerald-userdebug \
     twrp_emerald-eng
