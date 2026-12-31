@@ -9,21 +9,21 @@
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 
-# Inherit some common Omni stuff.
-$(call inherit-product, vendor/omni/config/common.mk)
+# Inherit some common TWRP stuff.
+$(call inherit-product, vendor/twrp/config/common.mk)
 
 # Inherit from emerald device
 $(call inherit-product, device/xiaomi/emerald/device.mk)
 
 PRODUCT_DEVICE := emerald
-PRODUCT_NAME := omni_emerald
+PRODUCT_NAME := twrp_emerald
 PRODUCT_BRAND := Redmi
-PRODUCT_MODEL := emerald
+PRODUCT_MODEL := Redmi Note 14S
 PRODUCT_MANUFACTURER := xiaomi
 
 PRODUCT_GMS_CLIENTID_BASE := android-xiaomi
 
 PRODUCT_BUILD_PROP_OVERRIDES += \
-    PRIVATE_BUILD_DESC="emerald-user 12 SP1A.210812.016 V816.0.5.0.UFOEUXM release-keys"
+    PRIVATE_BUILD_DESC="emerald-user 14 UP1A.231005.007 V816.0.5.0.UFOEUXM release-keys"
 
-BUILD_FINGERPRINT := Redmi/emerald/emerald:12/SP1A.210812.016/V816.0.5.0.UFOEUXM:user/release-keys
+BUILD_FINGERPRINT := Redmi/emerald_global/emerald:14/UP1A.231005.007/V816.0.5.0.UFOEUXM:user/release-keys
