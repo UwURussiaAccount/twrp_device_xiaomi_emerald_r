@@ -1,32 +1,28 @@
-name: Generate Clean Device Tree
+name: Extract Kernel
 on: [workflow_dispatch]
 
 permissions:
   contents: write
 
 jobs:
-  generate:
+  extract:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - name: Install tools
+      - name: Extract kernel via magiskboot
         run: |
-          sudo apt update && sudo apt install -y python3-pip git cpio unzip p7zip-full wget
-          pip install twrpdtgen
-      - name: Download & Generate
-        run: |
-          wget -O vendor_boot.img "https://files.catbox.moe/vm9ti0.img"
-          wget -O boot.img "https://files.catbox.moe/ylxbab.img"
-          python3 -m twrpdtgen vendor_boot.img -o output
-          cp -r output/xiaomi/*/* .
+          wget -O magisk.apk "https://github.com"
+          unzip -p magisk.apk lib/x86_64/libmagiskboot.so > magiskboot
+          chmod +x magiskboot
+          wget -O boot.img "https://catbox.moe"
+          ./magiskboot unpack boot.img
           mkdir -p prebuilt
-          python3 -c "import subprocess; subprocess.run(['unpack_bootimg', '--boot_img', 'boot.img', '--out', 'boot_out'], check=False)" || true
-          cp boot_out/kernel prebuilt/kernel || true
-          rm -rf output boot.img vendor_boot.img boot_out
-      - name: Push Clean Tree
+          mv kernel prebuilt/kernel
+          rm -f magisk.apk magiskboot boot.img ramdisk.cpio dtb
+      - name: Push kernel
         run: |
           git config user.name "Maintainer"
           git config user.email "maintainer@https://github.com"
-          git add .
-          git commit -m "emerald_r: Initial clean TWRP device tree from 1.0.5.0.UFOEUXM"
+          git add prebuilt/kernel
+          git commit -m "emerald_r: Add prebuilt kernel from 1.0.5.0.UFOEUXM"
           git push
