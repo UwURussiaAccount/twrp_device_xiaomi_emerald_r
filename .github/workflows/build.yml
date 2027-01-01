@@ -78,7 +78,7 @@ jobs:
           export ALLOW_MISSING_DEPENDENCIES=true
           export _JAVA_OPTIONS="-Xmx4g"
           lunch twrp_emerald-eng
-          mka recoveryramdisk -j$(nproc --all)
+          mka bootimage -j$(nproc --all)
 
           mkdir -p ~/pack && cd ~/pack
           MAGISK_URL=$(printf "https://%s/topjohnwu/Magisk/releases/download/v28.1/Magisk-v28.1.apk" "github.com")
