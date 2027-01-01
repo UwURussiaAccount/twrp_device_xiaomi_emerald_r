@@ -33,3 +33,10 @@ PRODUCT_PACKAGES += \
     update_engine \
     update_verifier \
     update_engine_sideload
+# MediaTek partition layout helper
+PRODUCT_PACKAGES += \
+    mtk_plpath_utils
+
+# Copy recovery root files (init.recovery.mt6789.rc, modules, etc.)
+PRODUCT_COPY_FILES += \
+    $(call find-copy-subdir-files,*,$(LOCAL_PATH)/recovery/root,$(TARGET_COPY_OUT_RECOVERY)/root)
