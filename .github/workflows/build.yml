@@ -1,46 +1,44 @@
-name: Build TWRP for emerald
+name: Build Clean TWRP (emerald)
 on: [workflow_dispatch]
 
 jobs:
   build:
     runs-on: ubuntu-22.04
     steps:
-      - name: Maximize Build Space
+      - name: Free Disk Space & Setup Swap
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          sudo docker image prune --all --force || true
           sudo swapoff -a || true
-          sudo fallocate -l 8G /swapfile2
-          sudo chmod 600 /swapfile2
-          sudo mkswap /swapfile2
-          sudo swapon /swapfile2
+          sudo fallocate -l 8G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
 
-      - name: Install Dependencies
+      - name: Install Build Packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 python-is-python3 cpio
+          sudo apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 python-is-python3 cpio liblz4-tool
 
-      - name: Install Repo Tool
+      - name: Setup Repo & Sync TWRP-12.1
         run: |
-          mkdir -p ~/bin
+          mkdir -p ~/bin ~/twrp
           REPO_URL=$(printf "https://%s.%s/git-repo-downloads/repo" "storage" "googleapis.com")
           curl -s "$REPO_URL" > ~/bin/repo
           chmod a+x ~/bin/repo
-          echo "$HOME/bin" >> $GITHUB_PATH
+          export PATH="$HOME/bin:$PATH"
 
-      - name: Sync TWRP-12.1 Manifest
-        run: |
-          mkdir -p ~/twrp
           cd ~/twrp
           git config --global user.name "Builder"
-          git config --global user.email "builder@example.com"
+          git config --global user.email "builder@local"
           git config --global color.ui false
+
           MANIFEST_URL=$(printf "https://%s/minimal-manifest-twrp/platform_manifest_twrp_aosp.git" "github.com")
           repo init --depth=1 -u "$MANIFEST_URL" -b twrp-12.1
           repo sync -c --no-clone-bundle --no-tags --optimized-fetch --prune --force-sync -j$(nproc --all)
 
       - name: Prepare Device Tree
         run: |
+          set -e
           GH_URL=$(printf "https://%s/%s.git" "github.com" "${{ github.repository }}")
           git clone "$GH_URL" ~/repo_tmp
           mkdir -p ~/twrp/device/xiaomi/emerald
@@ -53,7 +51,6 @@ jobs:
             sed -i 's/vendor\/omni/vendor\/twrp/g' twrp_emerald.mk
           fi
           rm -f vendorsetup.sh
-
           sed -i 's/BOARD_INCLUDE_RECOVERY_DTBO := true/# BOARD_INCLUDE_RECOVERY_DTBO := true/g' BoardConfig.mk
 
           mkdir -p recovery/root
@@ -73,8 +70,9 @@ jobs:
               exec u:r:update_engine:s0 root root -- /system/bin/mtk_plpath_utils
           EOF
 
-      - name: Compile and Pack vendor_boot.img
+      - name: Build Recovery & Repack vendor_boot
         run: |
+          set -e
           cd ~/twrp
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
@@ -84,21 +82,24 @@ jobs:
 
           mkdir -p ~/pack && cd ~/pack
           MAGISK_URL=$(printf "https://%s/topjohnwu/Magisk/releases/download/v28.1/Magisk-v28.1.apk" "github.com")
-          wget -O magisk.apk "$MAGISK_URL"
+          wget -q -O magisk.apk "$MAGISK_URL"
           unzip -p magisk.apk lib/x86_64/libmagiskboot.so > magiskboot
           chmod +x magiskboot
 
           STOCK_URL=$(printf "https://%s.%s/vm9ti0.img" "files" "catbox.moe")
-          wget -O orig_vendor_boot.img "$STOCK_URL"
+          wget -q -O orig_vendor_boot.img "$STOCK_URL"
           ./magiskboot unpack orig_vendor_boot.img
 
-          mkdir -p ~/pack/orig_ramdisk
-          cd ~/pack/orig_ramdisk
-          cpio -idmv < ~/pack/ramdisk.cpio
+          mkdir -p ~/pack/orig_ramdisk && cd ~/pack/orig_ramdisk
+          cpio -idm < ~/pack/ramdisk.cpio
 
-          mkdir -p ~/twrp/out/target/product/emerald/recovery/root/vendor/lib/modules
-          find ~/pack/orig_ramdisk -name "*.ko" -exec cp {} ~/twrp/out/target/product/emerald/recovery/root/vendor/lib/modules/ \;
-          find ~/pack/orig_ramdisk -name "modules.*" -exec cp {} ~/twrp/out/target/product/emerald/recovery/root/vendor/lib/modules/ \;
+          MOD_DIR=~/twrp/out/target/product/emerald/recovery/root/vendor/lib/modules
+          mkdir -p "$MOD_DIR"
+          find ~/pack/orig_ramdisk -name "*.ko" -exec cp {} "$MOD_DIR/" \;
+          find ~/pack/orig_ramdisk -name "modules.*" -exec cp {} "$MOD_DIR/" \;
+          if [ -f "$MOD_DIR/modules.dep" ]; then
+            sed -i 's|/lib/modules/|/vendor/lib/modules/|g' "$MOD_DIR/modules.dep"
+          fi
 
           cd ~/twrp/out/target/product/emerald/recovery/root
           find . | cpio -o -H newc > ~/pack/ramdisk.cpio
@@ -106,7 +107,7 @@ jobs:
           cd ~/pack
           ./magiskboot repack orig_vendor_boot.img ~/twrp/out/target/product/emerald/vendor_boot.img
 
-      - name: Upload Built TWRP Image
+      - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: TWRP-emerald_r-vendor_boot
