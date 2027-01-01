@@ -6,6 +6,7 @@
 #
 
 LOCAL_PATH := device/xiaomi/emerald
+
 # A/B
 AB_OTA_POSTINSTALL_CONFIG += \
     RUN_POSTINSTALL_system=true \
@@ -16,16 +17,10 @@ AB_OTA_POSTINSTALL_CONFIG += \
 # Boot control HAL
 PRODUCT_PACKAGES += \
     android.hardware.boot@1.0-impl \
-    android.hardware.boot@1.0-service
-
-PRODUCT_PACKAGES += \
-    bootctrl.mt6789
-
-PRODUCT_STATIC_BOOT_CONTROL_HAL := \
+    android.hardware.boot@1.0-impl.recovery \
+    android.hardware.boot@1.0-service \
     bootctrl.mt6789 \
-    libgptutils \
-    libz \
-    libcutils
+    bootctrl.mt6789.recovery
 
 PRODUCT_PACKAGES += \
     otapreopt_script \
@@ -33,6 +28,7 @@ PRODUCT_PACKAGES += \
     update_engine \
     update_verifier \
     update_engine_sideload
+
 # MediaTek partition layout helper
 PRODUCT_PACKAGES += \
     mtk_plpath_utils
