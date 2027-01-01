@@ -44,6 +44,20 @@ jobs:
           mkdir -p ~/twrp/device/xiaomi/emerald
           cp -r ~/repo_tmp/xiaomi/emerald/* ~/twrp/device/xiaomi/emerald/
 
+          # Скачиваем magiskboot заранее и достаём ядро (kernel) из стокового boot.img
+          mkdir -p ~/pack && cd ~/pack
+          MAGISK_URL=$(printf "https://%s/topjohnwu/Magisk/releases/download/v28.1/Magisk-v28.1.apk" "github.com")
+          wget -q -O magisk.apk "$MAGISK_URL"
+          unzip -p magisk.apk lib/x86_64/libmagiskboot.so > magiskboot
+          chmod +x magiskboot
+
+          BOOT_URL=$(printf "https://%s.%s/ylxbab.img" "files" "catbox.moe")
+          wget -q -O orig_boot.img "$BOOT_URL"
+          ./magiskboot unpack orig_boot.img
+
+          mkdir -p ~/twrp/device/xiaomi/emerald/prebuilt
+          cp ~/pack/kernel ~/twrp/device/xiaomi/emerald/prebuilt/kernel
+
           cd ~/twrp/device/xiaomi/emerald
           if [ -f omni_emerald.mk ]; then
             mv omni_emerald.mk twrp_emerald.mk
@@ -52,6 +66,9 @@ jobs:
           fi
           rm -f vendorsetup.sh
           sed -i 's/BOARD_INCLUDE_RECOVERY_DTBO := true/# BOARD_INCLUDE_RECOVERY_DTBO := true/g' BoardConfig.mk
+          # Отключаем жёсткую привязку к prebuilt/dtb.img, если её нет в vendor_boot
+          sed -i 's|TARGET_PREBUILT_DTB :=|# TARGET_PREBUILT_DTB :=|g' BoardConfig.mk
+          sed -i 's|BOARD_MKBOOTIMG_ARGS += --dtb|# BOARD_MKBOOTIMG_ARGS += --dtb|g' BoardConfig.mk
 
           mkdir -p recovery/root
           cat << 'EOF' > recovery/root/init.recovery.mt6789.rc
