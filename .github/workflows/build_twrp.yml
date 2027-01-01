@@ -20,7 +20,7 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 python-is-python3
+          sudo apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 python-is-python3 cpio
 
       - name: Install Repo Tool
         run: |
@@ -29,7 +29,7 @@ jobs:
           chmod a+x ~/bin/repo
           echo "$HOME/bin" >> $GITHUB_PATH
 
-      - name: Sync TWRP-14 Manifest
+      - name: Sync TWRP-12.1 Manifest
         run: |
           mkdir -p ~/twrp
           cd ~/twrp
@@ -40,10 +40,12 @@ jobs:
           repo init --depth=1 -u "$REPO_URL" -b twrp-12.1
           repo sync -c --no-clone-bundle --no-tags --optimized-fetch --prune --force-sync -j$(nproc --all)
 
-      - name: Clone Device Tree
+      - name: Clone & Patch Device Tree
         run: |
           mkdir -p ~/twrp/device/xiaomi
           git clone https://github.com/${{ github.repository }}.git ~/twrp/device/xiaomi/emerald
+          # Убираем проблемный флаг DTBO, ломающий mkbootimg
+          sed -i 's/BOARD_INCLUDE_RECOVERY_DTBO := true/# BOARD_INCLUDE_RECOVERY_DTBO := true/g' ~/twrp/device/xiaomi/emerald/BoardConfig.mk
 
       - name: Compile and Pack vendor_boot.img
         run: |
@@ -52,7 +54,8 @@ jobs:
           export ALLOW_MISSING_DEPENDENCIES=true
           export _JAVA_OPTIONS="-Xmx4g"
           lunch twrp_emerald-eng
-          mka bootimage -j1
+          # Собираем только ramdisk рекавери, чтобы не тратить время на сборку boot.img
+          mka recoveryramdisk -j$(nproc --all)
 
           mkdir -p ~/pack && cd ~/pack
           wget -O magisk.apk "https://github.com/topjohnwu/Magisk/releases/download/v28.1/Magisk-v28.1.apk"
@@ -62,17 +65,16 @@ jobs:
           wget -O orig_vendor_boot.img "https://files.catbox.moe/vm9ti0.img"
           ./magiskboot unpack orig_vendor_boot.img
 
+          # Пакуем root рекавери в несжатый cpio (magiskboot сам сожмет весь ramdisk при repack)
           cd ~/twrp/out/target/product/emerald/recovery/root
-          find . | cpio -o -H newc | gzip -9 > ~/pack/recovery_ramdisk.cpio.gz
+          find . | cpio -o -H newc > ~/pack/ramdisk.cpio
 
           cd ~/pack
-          cat recovery_ramdisk.cpio.gz >> ramdisk.cpio
           ./magiskboot repack orig_vendor_boot.img ~/twrp/out/target/product/emerald/vendor_boot.img
           ls -lh ~/twrp/out/target/product/emerald/vendor_boot.img
-
 
       - name: Upload Built TWRP Image
         uses: actions/upload-artifact@v4
         with:
-          name: TWRP-14-emerald_r-vendor_boot
+          name: TWRP-emerald-vendor_boot
           path: ~/twrp/out/target/product/emerald/vendor_boot.img
