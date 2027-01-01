@@ -5,6 +5,6 @@
 # Copyright (C) 2026 The Android Open Source Project
 # Copyright (C) 2026 SebaUbuntu's TWRP device tree generator
 #
-# SPDX-License-Identifier: Apache-2.0
-#
+# SPDX-License-Identifier: Apache-2.0я
+я щас начну уже свой комп бить меня просто все достало почему так
 ```
